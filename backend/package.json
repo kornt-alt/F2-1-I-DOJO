@@ -1,0 +1,18 @@
+{
+  "name": "f2-1-idojo-backend",
+  "version": "1.0.0",
+  "description": "F2-1 I-DOJO GPIO trigger backend (no DB)",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.0.3",
+    "express": "^4.18.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.0"
+  }
+}
