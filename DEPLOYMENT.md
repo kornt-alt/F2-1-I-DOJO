@@ -6,12 +6,14 @@
 
 | รายการ | ค่า |
 |---|---|
-| เครื่อง | Raspberry Pi `192.168.1.41` · user `pi` · **ยังไม่ได้ติดตั้ง** (ยังเข้า SSH ด้วย key ไม่ได้ ณ 2026-12-09) |
-| Repo | `/var/www/f2_1_idojo` (git clone, owner `pi`) |
+| เครื่อง | Raspberry Pi 4 Model B Rev 1.5 `192.168.1.41` (`raspberrypi`, aarch64, Raspberry Pi OS Bullseye) · WiFi `wlan0` วง `192.168.1.0/21` · **ยังไม่ได้ fix IP** (ถ้าเป็น DHCP อาจเปลี่ยนหลัง reboot) |
+| Repo | `/var/www/f2_1_idojo` (git clone ของ `kornt-alt/F2-1-I-DOJO`, owner `pi`) |
 | Web server | Apache2 :80 · vhost `000-default` + conf snippet `/etc/apache2/conf-available/f2_1_idojo.conf` (`a2enconf`) |
 | Database | **ไม่มี** — config อยู่ที่ `backend/data/gpio_config.json` (สร้างเองตอนกดบันทึกในหน้า GPIO, ไม่ commit) |
-| Node.js | 22 LTS (NodeSource) · PM2 (`npm i -g`) |
-| Process manager | PM2 process `f2_1_idojo` · รันเป็น user `pi` (ต้องอยู่กลุ่ม `gpio`, ห้าม root) · `pm2 startup` (systemd `pm2-pi`) |
+| Node.js | v22.23.5 (NodeSource `/usr/bin/node`) · PM2 (`npm i -g`) |
+| Process manager | PM2 process `f2_1_idojo` · รันเป็น user `pi` (อยู่กลุ่ม `gpio`, ห้าม root) · systemd unit `pm2-pi` (enabled, `pm2 resurrect` ตอนบูต) |
+
+SSH: `ssh pi@192.168.1.41` (key auth, sudo ไม่ต้องใส่รหัส) · ติดตั้งครั้งแรก 2026-12-09 · apt: `bullseye-security` ย้ายไป `archive.debian.org` แล้ว (ไฟล์เดิม `/etc/apt/sources.list.bak-20261209`) — **อย่า `apt upgrade` ทั้งเครื่อง**
 
 ## URL
 
@@ -41,11 +43,26 @@ PORT=5000
 
 ```bash
 sudo mkdir -p /var/www && sudo chown pi:pi /var/www && cd /var/www
-git clone https://github.com/kornt-alt/F2_1-I-DOJO.git f2_1_idojo
+git clone https://github.com/kornt-alt/F2-1-I-DOJO.git f2_1_idojo
 cd f2_1_idojo/frontend && npm install && npm run build      # ต้องมี Node ก่อน
 bash ../deploy/setup-pi.sh
 ```
 `setup-pi.sh` แก้ apt ของ Bullseye, ลง apache2 + Node 22 + pm2, สร้าง `backend/.env`, ลง conf snippet Apache, `pm2 start` + `pm2 save` + `pm2 startup` · ต้องมี internet ตอนรัน
+
+## แจ้ง IP ไป Google Chat (เครื่องไม่มีจอ + IP มาจาก DHCP)
+
+systemd `f2_1-netnotify` (สคริปต์ `deploy/netnotify.sh` → `/usr/local/bin/f2_1-netnotify`, รันเป็น `pi`, enabled) ตรวจ `wlan0` ทุก 15 วินาที แล้วส่งข้อความเข้า Google Chat:
+- 🟢 เปิดเครื่อง (ถ้า service เริ่มใหม่ตอนเครื่องเปิดมาเกิน 10 นาทีแล้ว จะขึ้นว่า "ตัวแจ้งเตือนเริ่มใหม่")
+- 🟡 เน็ตหลุดแล้วกลับมา — ตอนหลุดส่งไม่ได้ จะบอกเวลาที่หลุดกับระยะเวลาตอนกลับมา (นับว่าหลุดเมื่อ ping gateway ไม่ผ่าน 2 รอบติดกัน)
+- 🔵 IP เปลี่ยน
+ทุกข้อความมี IP, WiFi, ลิงก์หน้าเว็บ และ URL ยิงสัญญาณ · ส่งไม่ผ่านจะเก็บไว้ส่งรอบถัดไป (หายถ้า service restart)
+
+webhook URL อยู่ใน `/etc/f2_1_idojo/notify.env` (`root:pi` 640) **ห้าม commit** · ติดตั้ง/เปลี่ยน URL:
+```bash
+bash deploy/setup-netnotify.sh 'https://chat.googleapis.com/v1/spaces/.../messages?key=...&token=...'
+bash deploy/setup-netnotify.sh          # อัปเดตสคริปต์อย่างเดียว ใช้ URL เดิม
+journalctl -u f2_1-netnotify -n 20     # ดูว่าส่งอะไรไปบ้าง
+```
 
 ## อัปเดตโค้ด
 

@@ -1,0 +1,13 @@
+# แจ้ง IP ของ Pi ไป Google Chat (deploy/netnotify.sh) — ติดตั้งด้วย deploy/setup-netnotify.sh
+[Unit]
+Description=F2-1 I-DOJO: แจ้ง IP ไป Google Chat ตอนเปิดเครื่อง / เน็ตหลุดแล้วกลับมา / IP เปลี่ยน
+After=network.target
+
+[Service]
+ExecStart=/usr/local/bin/f2_1-netnotify
+Restart=always
+RestartSec=10
+User=pi
+
+[Install]
+WantedBy=multi-user.target

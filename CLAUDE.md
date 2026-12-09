@@ -43,8 +43,12 @@ Same as F1: spawns `raspi-gpio` per read/write (PM2 user must be in group `gpio`
 
 ## Production Pi
 
-- `192.168.1.41`, user `pi`. **Not installed yet** — SSH key auth not set up as of 2026-12-09 (`Permission denied (publickey,password)`).
-- Planned layout: git clone at `/var/www/f2_1_idojo`, PM2 app `f2_1_idojo` as user `pi`, Apache conf snippet `f2_1_idojo.conf`. See `DEPLOYMENT.md`.
+- `ssh pi@192.168.1.41` (key auth, passwordless sudo). Pi 4 Model B, aarch64, Bullseye, on WiFi — IP not pinned. Installed 2026-12-09.
+- Git clone of `kornt-alt/F2-1-I-DOJO` (hyphen, not underscore) at `/var/www/f2_1_idojo`; PM2 app `f2_1_idojo` as user `pi` (group `gpio`); systemd `pm2-pi` resurrects at boot — `pm2 save` after changing the process list. Node v22.23.5 system-wide. Apache :80 `000-default` + conf snippet `f2_1_idojo.conf`. No DB.
+- `bullseye-security` already points at `archive.debian.org`; don't `apt upgrade` the whole box.
+- Headless + DHCP → systemd `f2_1-netnotify` (`deploy/netnotify.sh`, installed by `deploy/setup-netnotify.sh`) posts the IP to a Google Chat webhook on boot, on network-back-after-drop, and on IP change. The webhook URL lives only in `/etc/f2_1_idojo/notify.env` on the Pi — never commit it or write it into repo files. The script is copied to `/usr/local/bin`, so after changing it rerun `setup-netnotify.sh` (no URL arg) on the Pi.
+- Health: `curl -s http://localhost/I-DOJO/api/gpio` → `"driver":"raspi-gpio"`; `curl -s "http://localhost/gpio?status=x"` → 400 (no pin touched).
+- Deploy = Korn commits/pushes from the PC, then on the Pi `git pull` → `cd frontend && npm run build` → `pm2 restart f2_1_idojo`. Don't leave uncommitted edits in the Pi's clone.
 
 ## Conventions
 
